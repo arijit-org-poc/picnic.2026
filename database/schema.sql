@@ -1,9 +1,11 @@
 -- Create picnic_TCS table in Supabase
-CREATE TABLE picnic_TCS (
+CREATE TABLE picnic_TCS
+(
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL,
     location VARCHAR(255),
-    coordinates DECIMAL[] NOT NULL,   -- e.g. {88.12345, 22.54321} [longitude, latitude]
+    coordinates DECIMAL [] NOT NULL,
+    -- e.g. {88.12345, 22.54321} [longitude, latitude]
     phone_number VARCHAR(20),
     head_count INTEGER CHECK (head_count >= 0),
     kids_count INTEGER CHECK (kids_count >= 0),
@@ -20,11 +22,7 @@ ALTER TABLE picnic_TCS ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE picnic_TCS ADD COLUMN transport_required BOOLEAN DEFAULT FALSE;
 -- Create a policy that allows all operations (adjust based on your security needs)
-CREATE POLICY "Allow all operations on picnic_TCS"
-ON picnic_TCS
-FOR ALL
-USING (true)
-WITH CHECK (true);
+CREATE POLICY "Allow all operations on picnic_TCS" ON picnic_TCS FOR ALL USING (TRUE) WITH CHECK (TRUE);
 
 -- Sample insert query
 -- INSERT INTO picnic_TCS (name, location, coordinates, phone_number, head_count, kids_count, food_type)
