@@ -1576,6 +1576,166 @@
                 /* (100% - 85%) / 2 = 7.5% padding on each side */
             }
         }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .calc-trigger-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: var(--pill);
+            border: 2px solid var(--teal);
+            background: var(--teal-tint);
+            color: var(--teal);
+            font: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .calc-trigger-btn:hover {
+            background: var(--teal);
+            color: #ffffff;
+            transform: translateY(-1px);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(20, 37, 58, 0.45);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            animation: modal-fade 0.2s ease-out;
+        }
+
+        @keyframes modal-fade {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 460px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-top: 5px solid var(--teal);
+            border-radius: var(--radius-xl);
+            padding: 26px 28px;
+            box-shadow: var(--shadow-lift);
+            position: relative;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .modal-header h2 {
+            font-size: 20px;
+            font-weight: 800;
+            margin: 0;
+        }
+
+        .modal-close {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: none;
+            background: var(--canvas);
+            color: var(--ink-soft);
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .modal-close:hover {
+            background: var(--coral-tint);
+            color: var(--coral);
+        }
+
+        .calc-result-box {
+            margin-top: 18px;
+            padding: 18px;
+            border-radius: var(--radius);
+            background: linear-gradient(135deg, var(--sky-tint) 0%, var(--teal-tint) 100%);
+            border-left: 5px solid var(--sky);
+            display: grid;
+            gap: 10px;
+        }
+
+        .calc-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 14px;
+            color: var(--ink-soft);
+            font-weight: 600;
+        }
+
+        .calc-row strong {
+            font-family: var(--font-display);
+            color: var(--ink);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .calc-total-row {
+            padding-top: 10px;
+            border-top: 2px dashed rgba(20, 37, 58, 0.12);
+            align-items: center;
+        }
+
+        .calc-total-value {
+            font-family: var(--font-display);
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--sky-dark);
+        }
+
+        .calc-note {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .header-actions {
+                width: 100%;
+            }
+            .header-actions .calc-trigger-btn,
+            .header-actions .admin-btn {
+                flex: 1;
+                justify-content: center;
+            }
+            .modal-card {
+                padding: 22px 18px;
+            }
+        }
     </style>
 </head>
 
@@ -1583,8 +1743,8 @@
     <!-- Top marquee banner -->
     <div class="marquee-banner" role="status" aria-live="polite">
         <div class="marquee-inner" id="topMarqueeText">
-            🚍 Picnic 2027 &nbsp;•&nbsp; <strong style="color: #fde68a;">The Picnic Spot is in search </strong>
-            &nbsp;•&nbsp; Welcome everyone! &nbsp;•&nbsp; Register Yourself
+            🚍 Picnic 2027 &nbsp;•&nbsp;
+            &nbsp;•&nbsp; Welcome everyone! &nbsp;•&nbsp;
         </div>
     </div>
 
@@ -1598,7 +1758,10 @@
         <!-- Header Bar -->
         <header class="top-header">
             <h1 class="page-title">🌿 Picnic Location Planner</h1>
-            <a href="admin.html" class="admin-btn">⚙️ Admin Panel</a>
+            <div class="header-actions">
+                <!-- <button type="button" class="calc-trigger-btn" onclick="openContributionModal()">🧮 Contribution Calculator</button> -->
+                <a href="admin.html" class="admin-btn">⚙️ Admin Panel</a>
+            </div>
         </header>
 
         <!-- Hero Destination Banner -->
@@ -1887,6 +2050,71 @@
                 </div>
             </div>
         </footer>
+        <div id="contributionModal" class="modal-overlay" onclick="handleModalBackdropClick(event)">
+            <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="calcModalTitle">
+                <div class="modal-header">
+                    <h2 id="calcModalTitle">🧮 Contribution Calculator</h2>
+                    <button type="button" class="modal-close" onclick="closeContributionModal()" aria-label="Close">×</button>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label for="calcYearsExp">Years of Experience in TCS</label>
+                    <input type="number" id="calcYearsExp" min="0" step="0.5" value="0" oninput="calculateContribution()">
+                </div>
+
+                <div class="form-group">
+                    <label for="calcHeadCount">Number of Persons (Head Count)</label>
+                    <input type="number" id="calcHeadCount" min="1" step="1" value="1" oninput="calculateContribution()">
+                </div>
+
+                <div class="calc-result-box">
+                    <div class="calc-row">
+                        <span>Base Amount (per head)</span>
+                        <strong>₹800</strong>
+                    </div>
+                    <div class="calc-row">
+                        <span>Experience Addition (₹150 × <span id="calcYearsDisplay">0</span> yrs)</span>
+                        <strong>₹<span id="calcExpAdd">0</span></strong>
+                    </div>
+                    <div class="calc-row">
+                        <span>Minimum per Head</span>
+                        <strong>₹<span id="calcMinPerHead">800</span></strong>
+                    </div>
+                    <div class="calc-row">
+                        <span>Maximum per Head</span>
+                        <strong>∞ (Unlimited)</strong>
+                    </div>
+                    <div class="calc-row calc-total-row">
+                        <span>Minimum Total (<span id="calcPersonsDisplay">1</span> person)</span>
+                        <span class="calc-total-value">₹<span id="calcMinTotal">800</span></span>
+                    </div>
+                </div>
+
+                <p class="calc-note">Formula: Minimum per head = ₹800 + (₹150 × Years in TCS). You are always welcome to contribute more!</p>
+            </div>
+        </div>
+        <div id="csvAuthModal" class="modal-overlay" onclick="handleCsvAuthBackdropClick(event)">
+            <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="csvAuthTitle">
+                <div class="modal-header">
+                    <h2 id="csvAuthTitle">🔐 Admin Sign In for Export</h2>
+                    <button type="button" class="modal-close" onclick="closeCsvAuthModal()" aria-label="Close">×</button>
+                </div>
+                <form id="csvAuthForm" onsubmit="submitCsvAuth(event)" autocomplete="on">
+                    <div class="form-group" style="margin-bottom: 14px;">
+                        <label for="csvAuthEmail">Email</label>
+                        <input type="email" id="csvAuthEmail" placeholder="organizer@example.com" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 14px;">
+                        <label for="csvAuthPassword">Password</label>
+                        <input type="password" id="csvAuthPassword" placeholder="Enter password" required>
+                    </div>
+                    <div id="csvAuthError" style="display: none; margin-bottom: 14px; padding: 10px 14px; border-radius: 11px; background: var(--coral-tint); color: #b93b27; font-size: 13px; font-weight: 600;"></div>
+                    <div class="form-group button-group" style="margin-top: 8px;">
+                        <button type="submit" id="csvAuthSubmit">Sign In &amp; Export CSV</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <script>
@@ -2108,12 +2336,59 @@
         }
 
 
-        function exportToCSV() {
-            a = prompt("Password to download CSV")
-            if (a !== "Picnic_2027@#TCS") {
-                alert("Incorrect Password")
-                return
+        function openCsvAuthModal() {
+            const errEl = document.getElementById('csvAuthError');
+            if (errEl) errEl.style.display = 'none';
+            const pwdEl = document.getElementById('csvAuthPassword');
+            if (pwdEl) pwdEl.value = '';
+            document.getElementById('csvAuthModal').classList.add('active');
+        }
+
+        function closeCsvAuthModal() {
+            document.getElementById('csvAuthModal').classList.remove('active');
+        }
+
+        function handleCsvAuthBackdropClick(event) {
+            if (event.target.id === 'csvAuthModal') {
+                closeCsvAuthModal();
             }
+        }
+
+        async function submitCsvAuth(event) {
+            event.preventDefault();
+            const errEl = document.getElementById('csvAuthError');
+            const btn = document.getElementById('csvAuthSubmit');
+            errEl.style.display = 'none';
+            btn.disabled = true;
+            btn.textContent = 'Signing in...';
+
+            const email = document.getElementById('csvAuthEmail').value.trim();
+            const password = document.getElementById('csvAuthPassword').value;
+            const { error } = await window.supabase.auth.signInWithPassword({ email, password });
+
+            btn.disabled = false;
+            btn.textContent = 'Sign In & Export CSV';
+
+            if (error) {
+                errEl.textContent = error.message || 'Invalid credentials.';
+                errEl.style.display = 'block';
+                return;
+            }
+
+            closeCsvAuthModal();
+            runCsvDownload();
+        }
+
+        async function exportToCSV() {
+            const { data: { session } } = await window.supabase.auth.getSession();
+            if (!session) {
+                openCsvAuthModal();
+                return;
+            }
+            runCsvDownload();
+        }
+
+        function runCsvDownload() {
 
             // Separate locations with and without transport
             const transportLocations = locations.filter(loc => loc.transportRequired);
@@ -2277,7 +2552,7 @@
                 });
 
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    // attribution: '© OpenStreetMap contributors',
+                     attribution: '© OpenStreetMap contributors',
                     maxZoom: 19,
                     minZoom: 2
                 }).addTo(map);
@@ -3303,6 +3578,51 @@
                 throw error;
             }
         };
+
+    </script>
+    <script>
+        function openContributionModal() {
+            const modal = document.getElementById('contributionModal');
+            const formHeadCount = parseInt(document.getElementById('headCount').value) || 0;
+            if (formHeadCount > 0) {
+                document.getElementById('calcHeadCount').value = formHeadCount;
+            }
+            calculateContribution();
+            modal.classList.add('active');
+        }
+
+        function closeContributionModal() {
+            document.getElementById('contributionModal').classList.remove('active');
+        }
+
+        function handleModalBackdropClick(event) {
+            if (event.target.id === 'contributionModal') {
+                closeContributionModal();
+            }
+        }
+
+        function calculateContribution() {
+            const base = 800;
+            const yearsInput = Math.max(0, parseFloat(document.getElementById('calcYearsExp').value) || 0);
+            const personsInput = Math.max(1, parseInt(document.getElementById('calcHeadCount').value) || 1);
+
+            const expAddition = 150 * yearsInput;
+            const minPerHead = base + expAddition;
+            const minTotal = minPerHead * personsInput;
+
+            document.getElementById('calcYearsDisplay').textContent = yearsInput;
+            document.getElementById('calcExpAdd').textContent = expAddition.toLocaleString('en-IN');
+            document.getElementById('calcMinPerHead').textContent = minPerHead.toLocaleString('en-IN');
+            document.getElementById('calcPersonsDisplay').textContent = personsInput;
+            document.getElementById('calcMinTotal').textContent = minTotal.toLocaleString('en-IN');
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeContributionModal();
+                closeCsvAuthModal();
+            }
+        });
     </script>
 </body>
 

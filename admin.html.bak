@@ -5,11 +5,65 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Panel - Picnic Planner</title>
+    <!-- Modern Editorial & UI Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+        rel="stylesheet">
+
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <style>
+        /* ==========================================================
+           Picnic · Organizer Control Center (v2)
+           Visual layer only. No IDs, classes or hooks were changed.
+           ========================================================== */
+
+        :root {
+            --ink: #14253a;
+            --ink-soft: #3c4e66;
+            --muted: #6b7a90;
+            --canvas: #f5f7fc;
+            --surface: #ffffff;
+            --line: #e3e8f2;
+            --line-strong: #cbd4e2;
+
+            --sky: #2563eb;
+            --sky-dark: #1d4fc4;
+            --sky-tint: #e8f0ff;
+            --teal: #0d9488;
+            --teal-dark: #0b7f75;
+            --teal-tint: #e0f7f4;
+            --coral: #f2644f;
+            --coral-tint: #ffe9e5;
+            --sun: #f5a524;
+            --sun-tint: #fff4dc;
+            --violet: #7c5cf0;
+            --violet-tint: #efeafe;
+
+            /* Aliases used by the original JS-inline values */
+            --success: #0f7a4a;
+            --success-tint: #dcf5e7;
+            --danger: #d43d2a;
+            --danger-tint: #ffe3de;
+
+            --radius-xl: 22px;
+            --radius: 16px;
+            --radius-sm: 11px;
+            --pill: 999px;
+            --shadow-sm: 0 1px 2px rgba(20, 37, 58, 0.06);
+            --shadow: 0 2px 4px rgba(20, 37, 58, 0.04), 0 12px 28px rgba(20, 37, 58, 0.07);
+            --shadow-lift: 0 4px 8px rgba(20, 37, 58, 0.06), 0 18px 36px rgba(20, 37, 58, 0.12);
+            --focus-ring: 0 0 0 4px rgba(37, 99, 235, 0.25);
+
+            --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
         * {
             margin: 0;
             padding: 0;
@@ -17,263 +71,660 @@
         }
 
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            font-family: var(--font-body);
+            font-size: 15px;
             line-height: 1.6;
-            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
-            background-attachment: fixed;
-            color: #333;
-            padding: 16px;
+            color: var(--ink);
+            background:
+                radial-gradient(1100px 480px at 95% -10%, rgba(37, 99, 235, 0.07), transparent 60%),
+                radial-gradient(900px 460px at -10% 20%, rgba(124, 92, 240, 0.06), transparent 60%),
+                var(--canvas);
+            -webkit-font-smoothing: antialiased;
             min-height: 100vh;
         }
 
+        h1, h2, h3, .page-title {
+            font-family: var(--font-display);
+            color: var(--ink);
+            letter-spacing: -0.015em;
+        }
+
+        :focus-visible {
+            outline: none;
+            box-shadow: var(--focus-ring);
+            border-radius: 6px;
+        }
+
+        /* ---------- Loading overlay ---------- */
+        #loadingOverlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            background: rgba(245, 247, 252, 0.92);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+
+        .loader {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 4px solid var(--sky-tint);
+            border-top-color: var(--sky);
+            border-right-color: var(--coral);
+            animation: spin 0.9s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-family: var(--font-display);
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--ink-soft);
+        }
+
+        /* ---------- Layout ---------- */
         .container {
-            max-width: 1400px;
+            max-width: 1180px;
             margin: 0 auto;
+            padding: 0 24px 72px;
+            display: flex;
+            flex-direction: column;
+            gap: 26px;
         }
 
         .header {
             display: flex;
-            justify-content: space-between;
+            flex-wrap: wrap;
             align-items: center;
-            margin-bottom: 32px;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 26px 28px;
+            border-radius: var(--radius-xl);
+            background: linear-gradient(120deg, #14253a 0%, #1d4fc4 60%, #0d9488 100%);
+            color: #ffffff;
+            box-shadow: var(--shadow-lift);
+            margin-top: 24px;
         }
 
         .page-title {
-            color: #ffffff;
-            font-size: 2.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            font-size: 24px;
             font-weight: 800;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
-            letter-spacing: -0.5px;
+            color: #ffffff;
         }
 
-        .back-button {
-            display: inline-block;
-            padding: 10px 24px;
-            background: white;
-            color: #ff6b6b;
-            text-decoration: none;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.938rem;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-            transition: all 0.3s ease;
-        }
-
-        .back-button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-        }
-
-        .admin-card {
-            background-color: white;
-            padding: 2rem;
-            border-radius: 16px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
-            margin-bottom: 24px;
-        }
-
-        .admin-card h2 {
-            color: #1a202c;
-            margin-bottom: 1.5rem;
-            font-size: 1.5rem;
+        .admin-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;
+            border-radius: var(--pill);
+            background: rgba(255, 255, 255, 0.2);
+            font-family: var(--font-body);
+            font-size: 12px;
             font-weight: 700;
-            border-bottom: 3px solid #ff6b6b;
-            padding-bottom: 0.75rem;
+            color: #ffffff;
         }
 
-        .form-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 1.5rem;
-            margin-bottom: 1.5rem;
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
         }
 
-        .form-group {
-            margin-bottom: 1.25rem;
-        }
-
-        .form-group label {
-            display: block;
+        .nav-pill,
+        .back-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 16px;
+            border-radius: var(--pill);
+            font-size: 14px;
             font-weight: 600;
-            color: #374151;
-            font-size: 0.875rem;
-            margin-bottom: 0.5rem;
-            letter-spacing: 0.3px;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: transform 0.15s ease, background-color 0.15s ease;
         }
 
-        .form-group input,
-        .form-group textarea {
-            width: 100%;
-            padding: 0.875rem 1rem;
-            border: 2px solid #e5e7eb;
-            border-radius: 10px;
-            font-size: 1rem;
-            transition: all 0.3s ease;
-            font-family: inherit;
+        .nav-pill {
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
         }
 
-        .form-group input:focus,
-        .form-group textarea:focus {
-            outline: none;
-            border-color: #ff6b6b;
-            box-shadow: 0 0 0 4px rgba(255, 107, 107, 0.15);
+        .nav-pill:hover {
+            background: rgba(255, 255, 255, 0.28);
             transform: translateY(-1px);
         }
 
-        .form-group input[readonly] {
-            background-color: #f9fafb;
-            cursor: pointer;
+        .back-button {
+            background: #ffffff;
+            color: var(--sky-dark);
         }
 
-        .btn {
-            padding: 0.875rem 2rem;
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-            font-size: 1rem;
-            font-weight: 700;
-            transition: all 0.3s ease;
-            letter-spacing: 0.5px;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
-            color: white;
-            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.6);
-        }
-
-        .btn-secondary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-            margin-left: 10px;
-        }
-
-        .btn-secondary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
-        }
-
-        .map-container {
-            height: 400px;
-            width: 100%;
-            border-radius: 12px;
-            overflow: hidden;
-            margin: 16px 0;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-        }
-
-        .current-data {
-            background: #f9fafb;
-            padding: 1rem;
-            border-radius: 8px;
-            margin-bottom: 1.5rem;
-            border-left: 4px solid #10b981;
-        }
-
-        .current-data h3 {
-            color: #10b981;
-            font-size: 0.875rem;
-            font-weight: 700;
-            margin-bottom: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .current-data p {
-            color: #6b7280;
-            font-size: 0.875rem;
-            margin: 0.5rem 0;
-        }
-
-        .current-data strong {
-            color: #374151;
+        .back-button:hover {
+            background: var(--sky-tint);
+            transform: translateY(-1px);
         }
 
         .info-box {
-            background: #dbeafe;
-            border-left: 4px solid #3b82f6;
-            padding: 1rem;
-            border-radius: 8px;
-            margin-bottom: 1.5rem;
+            padding: 16px 20px;
+            border-radius: var(--radius);
+            background: var(--sun-tint);
+            border-left: 5px solid var(--sun);
         }
 
         .info-box p {
-            color: #1e40af;
-            font-size: 0.875rem;
-            margin: 0;
+            font-size: 14px;
+            color: var(--ink-soft);
         }
 
-        /* Participants table */
-        .participants-card h2 {
-            border-bottom-color: #667eea;
+        /* ---------- Cards ---------- */
+        .admin-card {
+            position: relative;
+            padding: 28px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-top: 5px solid var(--card-accent, var(--sky));
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow);
         }
 
+        .admin-card:nth-of-type(2) { --card-accent: var(--teal); }
+        .admin-card:nth-of-type(3) { --card-accent: var(--violet); }
+        .admin-card:nth-of-type(4) { --card-accent: var(--coral); }
+        .admin-card:nth-of-type(5) { --card-accent: var(--sun); }
+
+        .admin-card h2 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .participants-card {
+            --card-accent: var(--coral);
+        }
+
+        /* ---------- Current data ---------- */
+        .current-data {
+            margin-bottom: 22px;
+            padding: 20px 22px;
+            border-radius: var(--radius);
+            background: var(--sky-tint);
+        }
+
+        .current-data h3 {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--sky-dark);
+        }
+
+        .current-data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 10px 20px;
+        }
+
+        .current-data p {
+            font-size: 14px;
+            color: var(--ink-soft);
+        }
+
+        .current-data strong {
+            color: var(--ink);
+        }
+
+        /* ---------- Forms ---------- */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px 22px;
+            margin-bottom: 22px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .form-group label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--ink-soft);
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea,
+        .bus-add-bar input {
+            width: 100%;
+            min-height: 46px;
+            padding: 10px 16px;
+            border: 2px solid var(--line-strong);
+            border-radius: var(--radius-sm);
+            background: var(--surface);
+            color: var(--ink);
+            font: inherit;
+            font-size: 15px;
+            font-weight: 500;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+
+        .form-group input::placeholder,
+        .form-group textarea::placeholder {
+            color: #9aa6b8;
+            font-weight: 400;
+        }
+
+        .form-group input:hover:not([readonly]),
+        .form-group select:hover,
+        .form-group textarea:hover {
+            border-color: #98a6bb;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus,
+        .bus-add-bar input:focus {
+            outline: none;
+            border-color: var(--sky);
+            box-shadow: var(--focus-ring);
+        }
+
+        .form-group input[readonly] {
+            background: var(--teal-tint);
+            border-color: #a7e3da;
+            color: var(--teal-dark);
+            font-weight: 700;
+            cursor: not-allowed;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        textarea#routePlanContent {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            background: #0f1d2e;
+            color: #d6e4f5;
+            border-color: #0f1d2e;
+            min-height: 320px;
+        }
+
+        textarea#routePlanContent::placeholder {
+            color: #6f859f;
+        }
+
+        textarea#routePlanContent:focus {
+            border-color: var(--teal);
+            box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.28);
+        }
+
+        .helper-hint {
+            display: block;
+            margin-top: 8px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        select {
+            appearance: none;
+            background-image: linear-gradient(45deg, transparent 50%, var(--sky) 50%),
+                linear-gradient(135deg, var(--sky) 50%, transparent 50%);
+            background-position: calc(100% - 20px) 55%, calc(100% - 14px) 55%;
+            background-size: 6px 6px, 6px 6px;
+            background-repeat: no-repeat;
+            padding-right: 40px;
+        }
+
+        select:focus {
+            box-shadow: var(--focus-ring);
+        }
+
+        /* ---------- Buttons ---------- */
+        .btn-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 18px;
+            align-items: center;
+        }
+
+        .btn-toolbar .btn {
+            flex: 0 0 auto;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 44px;
+            padding: 0 20px;
+            border-radius: var(--pill);
+            border: 2px solid transparent;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--sky) 0%, var(--teal) 100%);
+            color: #ffffff;
+            box-shadow: 0 8px 18px rgba(37, 99, 235, 0.25);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 12px 24px rgba(37, 99, 235, 0.32);
+        }
+
+        .btn-secondary {
+            background: var(--surface);
+            color: var(--sky-dark);
+            border-color: var(--sky);
+        }
+
+        .btn-secondary:hover {
+            background: var(--sky-tint);
+        }
+
+        .btn-validate {
+            background: var(--violet-tint);
+            color: var(--violet);
+            border-color: var(--violet-tint);
+        }
+
+        .btn-validate:hover {
+            background: var(--violet);
+            color: #ffffff;
+        }
+
+        /* ---------- Map ---------- */
+        .map-container {
+            height: 380px;
+            margin-bottom: 20px;
+            border: 4px solid #ffffff;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lift);
+            overflow: hidden;
+        }
+
+        /* ---------- Summary boxes ---------- */
+        .totals-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+
+        .totals-box {
+            padding: 18px 18px 16px;
+            border-radius: var(--radius);
+            background: var(--sky-tint);
+            border-left: 5px solid var(--sky);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .totals-box:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .totals-box h3 {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ink-soft);
+            margin-bottom: 4px;
+        }
+
+        .totals-box .value {
+            font-family: var(--font-display);
+            font-size: 30px;
+            font-weight: 800;
+            line-height: 1.1;
+            color: var(--sky-dark);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .totals-box:nth-child(2) {
+            background: var(--violet-tint);
+            border-left-color: var(--violet);
+        }
+
+        .totals-box:nth-child(2) .value {
+            color: var(--violet);
+        }
+
+        .totals-box:nth-child(3) {
+            background: var(--teal-tint);
+            border-left-color: var(--teal);
+        }
+
+        .totals-box:nth-child(3) .value {
+            color: var(--teal-dark);
+        }
+
+        .totals-box:nth-child(4) {
+            background: var(--coral-tint);
+            border-left-color: var(--coral);
+        }
+
+        .totals-box:nth-child(4) .value {
+            color: var(--coral);
+        }
+
+        /* ---------- Tables ---------- */
         .participants-table-wrapper {
+            width: 100%;
             overflow-x: auto;
-            margin-top: 1rem;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
         }
 
         table.participants-table {
             width: 100%;
-            border-collapse: collapse;
-            font-size: 0.85rem;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 14px;
+            background: var(--surface);
         }
 
         table.participants-table thead {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: #fff;
+            background: transparent;
         }
 
-        table.participants-table th,
-        table.participants-table td {
-            padding: 10px 12px;
+        table.participants-table th {
+            position: sticky;
+            top: 0;
+            padding: 14px 16px;
+            background: var(--sky-tint);
             text-align: left;
-            border-bottom: 1px solid #e5e7eb;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--sky-dark);
             white-space: nowrap;
         }
 
-        table.participants-table tbody tr:hover {
-            background: #f3f4f6;
+        table.participants-table td {
+            padding: 12px 16px;
+            border-top: 1px solid var(--line);
+            color: var(--ink);
+            vertical-align: middle;
         }
 
-        .paid-badge {
-            display: inline-block;
-            padding: 4px 8px;
-            border-radius: 6px;
-            font-weight: 600;
-            font-size: 0.7rem;
-            letter-spacing: 0.5px;
-            background: #10b981;
-            color: #fff;
+        table.participants-table tbody tr {
+            transition: background-color 0.15s ease;
         }
 
-        .unpaid-badge {
-            display: inline-block;
-            padding: 4px 8px;
-            border-radius: 6px;
-            font-weight: 600;
-            font-size: 0.7rem;
-            letter-spacing: 0.5px;
-            background: #ef4444;
-            color: #fff;
+        table.participants-table tbody tr:nth-child(even) td {
+            background: #fafbfe;
+        }
+
+        table.participants-table tbody tr:hover td {
+            background: var(--sun-tint);
+        }
+
+        table.participants-table tbody tr:last-child td {
+            border-bottom: none;
         }
 
         .switch-cell {
-            text-align: center;
+            width: 1%;
+            white-space: nowrap;
         }
 
-        /* Toggle switch */
+        /* Badges */
+        .paid-badge,
+        .unpaid-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 12px;
+            border-radius: var(--pill);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .paid-badge {
+            background: var(--success-tint);
+            color: var(--success);
+        }
+
+        .unpaid-badge {
+            background: var(--danger-tint);
+            color: var(--danger);
+        }
+
+        /* ---------- Bus assignment bar ---------- */
+        .bus-add-bar {
+            display: grid;
+            grid-template-columns: 1.6fr 1fr 80px auto;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 16px;
+            border-radius: var(--radius);
+            background: var(--tint, #f8fafc);
+            border: 2px dashed var(--line-strong);
+        }
+
+        .bus-add-bar input[type="color"] {
+            padding: 4px;
+            height: 46px;
+            cursor: pointer;
+        }
+
+        .bus-add-bar .btn {
+            white-space: nowrap;
+        }
+
+        /* ---------- Switches (UI enablers) ---------- */
+        .switch-container {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 18px;
+            border-radius: var(--radius);
+            background: linear-gradient(90deg, var(--sky-tint), #ffffff 70%);
+            border: 2px solid var(--sky-tint);
+            transition: border-color 0.15s ease;
+        }
+
+        .switch-container:hover {
+            border-color: var(--sky);
+        }
+
+        .switch-label {
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--ink);
+            text-transform: capitalize;
+        }
+
+        .switch-description {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            flex-shrink: 0;
+            width: 52px;
+            height: 30px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            inset: 0;
+            background: var(--line-strong);
+            border-radius: var(--pill);
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .slider:before {
+            content: "";
+            position: absolute;
+            left: 4px;
+            bottom: 4px;
+            width: 22px;
+            height: 22px;
+            background: #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(20, 37, 58, 0.3);
+            transition: transform 0.2s ease;
+        }
+
+        .switch input:checked + .slider {
+            background: var(--teal);
+        }
+
+        .switch input:checked + .slider:before {
+            transform: translateX(22px);
+        }
+
+        .switch input:focus-visible + .slider {
+            box-shadow: var(--focus-ring);
+        }
+
+        /* Payment toggle in table */
         .pay-switch {
             position: relative;
             display: inline-block;
-            width: 46px;
-            height: 24px;
+            width: 48px;
+            height: 26px;
         }
 
         .pay-switch input {
@@ -282,132 +733,113 @@
 
         .pay-slider {
             position: absolute;
+            inset: 0;
+            background: var(--danger-tint);
+            border: 2px solid #f5b3aa;
+            border-radius: var(--pill);
             cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: #ef4444;
-            transition: .3s;
-            border-radius: 24px;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
         }
 
         .pay-slider:before {
-            position: absolute;
             content: "";
-            height: 18px;
-            width: 18px;
-            left: 4px;
+            position: absolute;
+            left: 3px;
             top: 3px;
-            background: #fff;
-            transition: .3s;
+            width: 16px;
+            height: 16px;
+            background: var(--danger);
             border-radius: 50%;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+            transition: transform 0.2s ease, background-color 0.2s ease;
         }
 
-        .pay-switch input:checked+.pay-slider {
-            background: #10b981;
+        .pay-switch input:checked + .pay-slider {
+            background: var(--success-tint);
+            border-color: #9fdcb9;
         }
 
-        .pay-switch input:checked+.pay-slider:before {
+        .pay-switch input:checked + .pay-slider:before {
             transform: translateX(22px);
+            background: var(--success);
         }
 
-        .totals-summary {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 1rem;
-            margin-top: 1rem;
+        /* ---------- Scrollbars ---------- */
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
         }
 
-        .totals-box {
-            background: linear-gradient(135deg, #f9fafb 0%, #ffffff 100%);
-            padding: 1rem;
-            border-radius: 12px;
-            border-left: 5px solid #ff6b6b;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        ::-webkit-scrollbar-track {
+            background: transparent;
         }
 
-        .totals-box h3 {
-            margin: 0 0 6px;
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: #6b7280;
+        ::-webkit-scrollbar-thumb {
+            background: var(--line-strong);
+            border-radius: 10px;
+            border: 2px solid transparent;
+            background-clip: content-box;
         }
 
-        .totals-box .value {
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: #1f2937;
-        }
-
+        /* ---------- Responsive ---------- */
         @media (max-width: 768px) {
+            .container {
+                padding: 0 14px 56px;
+                gap: 20px;
+            }
+
             .header {
-                flex-direction: column;
-                gap: 16px;
-                text-align: center;
+                padding: 22px 20px;
+                margin-top: 14px;
             }
 
             .page-title {
-                font-size: 2rem;
+                font-size: 20px;
             }
 
             .admin-card {
-                padding: 1.5rem;
+                padding: 20px 16px;
+                border-radius: 18px;
             }
 
             .form-grid {
                 grid-template-columns: 1fr;
             }
 
-            .btn-secondary {
-                margin-left: 0;
-                margin-top: 10px;
-                display: block;
-                width: 100%;
+            .bus-add-bar {
+                grid-template-columns: 1fr;
+            }
+
+            .btn-toolbar .btn {
+                flex: 1 1 100%;
+            }
+
+            .map-container {
+                height: 300px;
+            }
+
+            .totals-summary {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            table.participants-table {
+                font-size: 13px;
+            }
+
+            table.participants-table th,
+            table.participants-table td {
+                padding: 10px 12px;
             }
         }
 
-        #loadingOverlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(255, 107, 107, 0.95);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            z-index: 9999;
-            backdrop-filter: blur(10px);
-        }
-
-        .loader {
-            width: 60px;
-            height: 60px;
-            border: 5px solid rgba(255, 255, 255, 0.3);
-            border-top: 5px solid white;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-
-        @keyframes spin {
-            0% {
-                transform: rotate(0deg);
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
             }
-
-            100% {
-                transform: rotate(360deg);
-            }
-        }
-
-        .loading-text {
-            color: white;
-            font-size: 1.25rem;
-            font-weight: 700;
-            margin-top: 20px;
         }
     </style>
 </head>
@@ -420,25 +852,36 @@
     </div>
 
     <div class="container">
-        <div class="header">
-            <h1 class="page-title">⚙️ Admin Panel</h1>
-            <a href="index.html" class="back-button">← Back to Main Page</a>
-        </div>
+        <!-- Top Admin Navigation Bar -->
+        <header class="header">
+            <h1 class="page-title">
+                ⚙️ Admin Panel
+                <span class="admin-badge">Control Center</span>
+            </h1>
+            <div class="header-actions">
+                <a href="cashbook.html" class="nav-pill">📒 Cashbook</a>
+                <a href="notes.html" class="nav-pill">📝 Notes</a>
+                <a href="index.html" class="back-button">← Back to Main Page</a>
+            </div>
+        </header>
 
         <div class="info-box">
-            <p>ℹ️ This table contains a single row with core picnic configuration. Updates will modify the existing
-                record.</p>
+            <p>ℹ️ This configuration controls core picnic settings, registration toggles, bus assignments, and payment
+                tracking. Updates modify the live record immediately upon saving.</p>
         </div>
 
-        <div class="admin-card">
-            <h2>🚀 Bus Source Point</h2>
+        <!-- 1. Route & Destination Configuration -->
+        <section class="admin-card">
+            <h2>🚀 Bus Source &amp; Picnic Destination</h2>
 
             <div id="currentData" class="current-data" style="display: none;">
-                <h3>Current Configuration</h3>
-                <p><strong>Bus Source Name:</strong> <span id="currentBusSourceName">-</span></p>
-                <p><strong>Bus Source Coordinates:</strong> <span id="currentBusSourceCoords">-</span></p>
-                <p><strong>Picnic Spot Name:</strong> <span id="currentPicnicSpotName">-</span></p>
-                <p><strong>Picnic Spot Coordinates:</strong> <span id="currentPicnicSpotCoords">-</span></p>
+                <h3>Live Active Configuration</h3>
+                <div class="current-data-grid">
+                    <p><strong>Bus Source Name:</strong> <span id="currentBusSourceName">-</span></p>
+                    <p><strong>Bus Source Coords:</strong> <span id="currentBusSourceCoords">-</span></p>
+                    <p><strong>Picnic Spot Name:</strong> <span id="currentPicnicSpotName">-</span></p>
+                    <p><strong>Picnic Spot Coords:</strong> <span id="currentPicnicSpotCoords">-</span></p>
+                </div>
             </div>
 
             <form id="adminForm">
@@ -450,7 +893,8 @@
 
                     <div class="form-group">
                         <label for="busSourceCoords">Bus Source Coordinates</label>
-                        <input type="text" id="busSourceCoords" placeholder="Click on map to set" readonly required>
+                        <input type="text" id="busSourceCoords" placeholder="Click field, then click map" readonly
+                            required>
                     </div>
 
                     <div class="form-group">
@@ -460,97 +904,100 @@
 
                     <div class="form-group">
                         <label for="picnicSpotCoords">Picnic Spot Coordinates</label>
-                        <input type="text" id="picnicSpotCoords" placeholder="Click on map to set" readonly required>
+                        <input type="text" id="picnicSpotCoords" placeholder="Click field, then click map" readonly
+                            required>
                     </div>
                 </div>
 
                 <div id="mapContainer" class="map-container"></div>
 
-                <div style="margin-top: 1.5rem;">
+                <div class="btn-toolbar">
                     <button type="submit" class="btn btn-primary">💾 Save Configuration</button>
-                    <button type="button" class="btn btn-secondary" onclick="viewMainPage()">👁️ View Main Page</button>
-                    <a href="cashbook.html"
-                        style="display: inline-block; padding: 10px 24px; background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 0.938rem; box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4); transition: all 0.3s ease;">Cashbook</a>
-                    <a href="notes.html"
-                        style="display: inline-block; padding: 10px 24px; background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 0.938rem; box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4); transition: all 0.3s ease;">Notes</a>    
+                    <button type="button" class="btn btn-secondary" onclick="viewMainPage()">👁️ Preview Main
+                        Page</button>
                 </div>
             </form>
-        </div>
+        </section>
 
-        <!-- Notifications Management Section -->
-        <div class="admin-card">
-            <h2>📢 Manage Notifications</h2>
-            <div>
+        <!-- 2. Notifications & UI Enabler Split Grid -->
+        <div class="form-grid" style="margin-bottom: 0;">
+            <!-- Notifications Management -->
+            <section class="admin-card" style="margin-bottom: 24px;">
+                <h2>📢 Manage Notifications</h2>
                 <div class="form-group">
-                    <label for="notificationsContent">Notifications Content</label>
-                    <textarea id="notificationsContent" rows="10" placeholder="Enter each notification on a new line..."
-                        style="width: 100%; padding: 0.875rem 1rem; border: 2px solid #e5e7eb; border-radius: 10px; font-size: 1rem; font-family: inherit; resize: vertical; background-color: #f9fafb;"></textarea>
-                    <small style="color: #6b7280; display: block; margin-top: 0.5rem;">ℹ️ Each line will appear as a bullet point on the main page</small>
+                    <label for="notificationsContent">Bullet Announcements</label>
+                    <textarea id="notificationsContent" rows="8"
+                        placeholder="Enter each notification on a new line..."></textarea>
+                    <span class="helper-hint">ℹ️ Each line automatically renders as a bullet point on the main
+                        page.</span>
                 </div>
-                <div style="margin-top: 1rem;">
-                    <button type="button" class="btn btn-primary" onclick="return saveNotifications()">💾 Save Notifications</button>
+                <div class="btn-toolbar">
+                    <button type="button" class="btn btn-primary" onclick="return saveNotifications()">💾 Save
+                        Notifications</button>
                     <button type="button" class="btn btn-secondary" onclick="loadNotifications()">🔄 Reload</button>
                 </div>
-            </div>
-        </div>
+            </section>
 
-        <div class="admin-card">
-            <h2>🔧 UI Enabler</h2>
-            <div>
-                <div id="uiEnablerSwitches" style="display: flex; flex-direction: column; gap: 1rem;">
-                    <!-- Switches will be dynamically inserted here -->
+            <!-- UI Enabler Switches -->
+            <section class="admin-card" style="margin-bottom: 24px;">
+                <h2>🔧 UI Feature Toggles</h2>
+                <div id="uiEnablerSwitches" style="display: flex; flex-direction: column; gap: 0.85rem;">
+                    <!-- Switches dynamically injected by JS -->
                 </div>
-                <div style="margin-top: 1.5rem;">
-                    <button type="button" class="btn btn-primary" onclick="return saveUIEnabler()">💾 Save UI Enabler</button>
+                <div class="btn-toolbar">
+                    <button type="button" class="btn btn-primary" onclick="return saveUIEnabler()">💾 Save
+                        Toggles</button>
                     <button type="button" class="btn btn-secondary" onclick="loadUIEnabler()">🔄 Reload</button>
                 </div>
-            </div>
+            </section>
         </div>
 
-        <!-- Route Plan Management Section -->
-        <div class="admin-card">
-            <h2>🚌 Manage Route Plan</h2>
-            <div>
-                <div class="form-group">
-                    <label for="routePlanContent">Route Plan JSON</label>
-                    <textarea id="routePlanContent" rows="20" placeholder="Enter route plan JSON..."
-                        style="width: 100%; padding: 0.875rem 1rem; border: 2px solid #e5e7eb; border-radius: 10px; font-size: 0.875rem; font-family: 'Courier New', monospace; resize: vertical; background-color: #f9fafb;"></textarea>
-                    <small style="color: #6b7280; display: block; margin-top: 0.5rem;">ℹ️ Enter valid JSON format for route plan. Make sure to validate JSON before saving.</small>
-                </div>
-                <div style="margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                    <button type="button" class="btn btn-primary" onclick="return saveRoutePlan()">💾 Save Route Plan</button>
-                    <button type="button" class="btn btn-secondary" onclick="loadRoutePlanAdmin()">🔄 Reload</button>
-                    <button type="button" class="btn btn-secondary" onclick="validateRoutePlanJSON()" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">✓ Validate JSON</button>
-                </div>
+        <!-- 3. Route Plan JSON Editor -->
+        <section class="admin-card">
+            <h2>🚌 Manage Bus Route Plan</h2>
+            <div class="form-group">
+                <label for="routePlanContent">Route Plan JSON Configuration</label>
+                <textarea id="routePlanContent" rows="16" placeholder="Enter route plan JSON..."></textarea>
+                <span class="helper-hint">ℹ️ Validate JSON formatting before saving to ensure the main page timetable
+                    renders properly.</span>
             </div>
-        </div>
+            <div class="btn-toolbar">
+                <button type="button" class="btn btn-primary" onclick="return saveRoutePlan()">💾 Save Route
+                    Plan</button>
+                <button type="button" class="btn btn-validate" onclick="validateRoutePlanJSON()">✓ Validate &amp; Format
+                    JSON</button>
+                <button type="button" class="btn btn-secondary" onclick="loadRoutePlanAdmin()">🔄 Reload</button>
+            </div>
+        </section>
 
-        <!-- Payment Dashboard -->
-        <div class="admin-card participants-card">
+        <!-- 4. Payment Dashboard -->
+        <section class="admin-card participants-card">
             <h2>💳 Payment Dashboard</h2>
             <div class="totals-summary">
                 <div class="totals-box">
-                    <h3>Total Participants</h3>
+                    <h3>Total Registrations</h3>
                     <div class="value" id="pd_total_participants">0</div>
                 </div>
                 <div class="totals-box">
                     <h3>Total Heads</h3>
                     <div class="value" id="pd_total_heads">0</div>
                 </div>
-                <div class="totals-box">
+                <div class="totals-box" style="border-left-color: var(--success);">
                     <h3>Paid Heads</h3>
-                    <div class="value" id="pd_paid_heads">0</div>
+                    <div class="value" id="pd_paid_heads" style="color: var(--success);">0</div>
                 </div>
-                <div class="totals-box">
+                <div class="totals-box" style="border-left-color: var(--danger);">
                     <h3>Unpaid Heads</h3>
-                    <div class="value" id="pd_unpaid_heads">0</div>
+                    <div class="value" id="pd_unpaid_heads" style="color: var(--danger);">0</div>
                 </div>
             </div>
 
-            <div style="margin-top: 1rem; display: flex; gap: .5rem; flex-wrap: wrap;">
-                <button type="button" class="btn btn-primary" onclick="savePaymentStatusMap()">💾 Save Payment Status</button>
+            <div class="btn-toolbar">
+                <button type="button" class="btn btn-primary" onclick="savePaymentStatusMap()">💾 Save Payment
+                    Status</button>
                 <button type="button" class="btn btn-secondary" onclick="exportPaymentsCSV()">⬇️ Export CSV</button>
-                <button type="button" class="btn btn-secondary" onclick="loadParticipantsAdmin()">🔄 Reload Participants</button>
+                <button type="button" class="btn btn-secondary" onclick="loadParticipantsAdmin()">🔄 Reload
+                    Participants</button>
             </div>
 
             <div class="participants-table-wrapper">
@@ -562,46 +1009,47 @@
                             <th>Transport</th>
                             <th>Heads</th>
                             <th>Kids</th>
-                            <th>Food</th>
-                            <th class="switch-cell">Paid</th>
+                            <th>Food (V/NV)</th>
+                            <th class="switch-cell">Paid Status</th>
                         </tr>
                     </thead>
                     <tbody id="paymentTableBody"></tbody>
                 </table>
             </div>
-        </div>
+        </section>
 
-        <!-- Bus Capacity Planner -->
-        <div class="admin-card">
-            <h2>🚌 Bus Capacity Planner</h2>
-            <div class="info-box" style="margin-bottom:1rem;">
-                <p>Manage buses and assign participants to buses. Bus details and assignments are stored in notes.</p>
-            </div>
-            
-            <!-- Bus Management Section -->
-            <div style="margin-bottom:1.5rem;">
-                <h3 style="margin-bottom:1rem;">Bus Management</h3>
-                <div style="display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:1rem;">
-                    <input type="text" id="newBusName" placeholder="Bus Name (e.g., Bus 1)" style="padding:0.5rem; border:2px solid #e5e7eb; border-radius:8px; flex:1; min-width:200px;">
-                    <input type="number" id="newBusCapacity" placeholder="Capacity" min="1" style="padding:0.5rem; border:2px solid #e5e7eb; border-radius:8px; width:120px;">
-                    <input type="color" id="newBusColor" value="#667eea" style="padding:0.25rem; border:2px solid #e5e7eb; border-radius:8px; width:60px;">
-                    <button type="button" class="btn btn-secondary" onclick="addNewBus()">➕ Add Bus</button>
-                </div>
+        <!-- 5. Bus Capacity Planner -->
+        <section class="admin-card">
+            <h2>🚍 Bus Capacity Planner</h2>
+            <div class="info-box">
+                <p>Create fleet buses below, monitor seat occupancy in real time, and assign participants to their
+                    designated bus.</p>
             </div>
 
-            <!-- Bus Summary Cards -->
-            <div class="totals-summary" style="margin-bottom:1rem;" id="busSummaryCards">
-                <!-- Bus cards will be injected here -->
+            <!-- Add New Bus Toolbar -->
+            <div class="bus-add-bar">
+                <input type="text" id="newBusName" placeholder="Bus Name (e.g., Bus 1)"
+                    style="flex: 2; min-width: 200px;">
+                <input type="number" id="newBusCapacity" placeholder="Seat Capacity" min="1"
+                    style="flex: 1; min-width: 130px;">
+                <input type="color" id="newBusColor" value="#0f3d2e" title="Pick Bus Marker Color">
+                <button type="button" class="btn btn-primary" onclick="addNewBus()">➕ Add Bus</button>
             </div>
 
-            <!-- Action Buttons -->
-            <div style="display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:1rem;">
-                <button type="button" class="btn btn-primary" onclick="saveBusData()">💾 Save Bus Details</button>
-                <button type="button" class="btn btn-primary" onclick="saveBusAssignmentsData()">💾 Save Assignments</button>
+            <!-- Live Bus Capacity Cards -->
+            <div class="totals-summary" style="margin-bottom: 1.25rem;" id="busSummaryCards">
+                <!-- Bus cards dynamically injected by JS -->
+            </div>
+
+            <!-- Bus Persistence Toolbar -->
+            <div class="btn-toolbar" style="margin-top: 0;">
+                <button type="button" class="btn btn-primary" onclick="saveBusData()">💾 Save Bus Fleet</button>
+                <button type="button" class="btn btn-primary" onclick="saveBusAssignmentsData()">💾 Save
+                    Assignments</button>
                 <button type="button" class="btn btn-secondary" onclick="loadBusData()">🔄 Reload All</button>
             </div>
 
-            <!-- Participant Assignment Table -->
+            <!-- Participant Bus Assignment Table -->
             <div class="participants-table-wrapper">
                 <table class="participants-table" id="busAssignmentTable">
                     <thead>
@@ -616,38 +1064,37 @@
                     <tbody id="busAssignmentBody"></tbody>
                 </table>
             </div>
-        </div>
+        </section>
     </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.83.0/dist/umd/supabase.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <script type="module">
-        import { createClient } from "https://esm.sh/@supabase/supabase-js";
+        // import { createClient } from "https://esm.sh/@supabase/supabase-js";
 
         const supabaseUrl = "https://lpvuhqtpkvbmrkhnknaf.supabase.co";
         const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxwdnVocXRwa3ZibXJraG5rbmFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTM3MDQyMDIsImV4cCI6MjA2OTI4MDIwMn0.fmKlgIAY_Yoi3sFk333lRWlxzNlNNGqRZZAuLzGLnmw";
 
-        window.supabase = createClient(supabaseUrl, supabaseKey);
+        window.supabase = supabase.createClient(supabaseUrl, supabaseKey);
 
         let map;
         let busSourceMarker, picnicSpotMarker;
         let selectedMode = 'busSource'; // 'busSource' or 'picnicSpot'
         let rootConfigId = null;
         let paymentStatusMap = {}; // keyed by phone -> { name, status, timestamp, head_count, kids_count }
-        
+
         // Load notifications from Supabase
-        window.loadNotifications = async function() {
+        window.loadNotifications = async function () {
             try {
                 const { data, error } = await window.supabase
                     .from('notes')
                     .select('content')
                     .eq('title', 'Notifications')
                     .single();
-                
+
                 if (error && error.code !== 'PGRST116') { // PGRST116 = no rows returned
                     console.error('Error loading notifications:', error);
                     return;
                 }
-                
+
                 if (data && data.content) {
                     document.getElementById('notificationsContent').value = data.content;
                 } else {
@@ -660,7 +1107,7 @@
         };
 
         // Load UI enabler (registration state) from notes table with title 'UI_Enabler'
-        window.loadUIEnabler = async function() {
+        window.loadUIEnabler = async function () {
             try {
                 const { data, error } = await window.supabase
                     .from('notes')
@@ -711,10 +1158,10 @@
         };
 
         // Save UI enabler state to notes table with title 'UI_Enabler'
-        window.saveUIEnabler = async function() {
+        window.saveUIEnabler = async function () {
             const container = document.getElementById('uiEnablerSwitches');
             const switches = container.querySelectorAll('input[type="checkbox"]');
-            
+
             const uiConfig = {};
             switches.forEach(switchInput => {
                 const key = switchInput.getAttribute('data-key');
@@ -757,11 +1204,11 @@
                 return false;
             }
         };
-        
+
         // Save notifications to Supabase
         window.saveNotifications = async function () {
             const content = document.getElementById('notificationsContent').value;
-            
+
             try {
                 // Check if Notifications record exists
                 const { data: existing, error: fetchError } = await window.supabase
@@ -769,21 +1216,21 @@
                     .select('id')
                     .eq('title', 'Notifications')
                     .single();
-                
+
                 if (fetchError && fetchError.code !== 'PGRST116') {
                     throw fetchError;
                 }
-                
+
                 if (existing) {
                     // Update existing record
                     const { error: updateError } = await window.supabase
                         .from('notes')
-                        .update({ 
+                        .update({
                             content: content,
                             updated_at: new Date().toISOString()
                         })
                         .eq('title', 'Notifications');
-                    
+
                     if (updateError) throw updateError;
                 } else {
                     // Insert new record
@@ -793,10 +1240,10 @@
                             title: 'Notifications',
                             content: content
                         }]);
-                    
+
                     if (insertError) throw insertError;
                 }
-                
+
                 alert('✅ Notifications saved successfully!');
                 return false;
             } catch (err) {
@@ -805,7 +1252,7 @@
                 return false;
             }
         }
-        
+
         let participants = [];
         let busesData = []; // Array of { id, name, capacity, color }
         let busAssignmentsData = []; // Array of { busId, userId, userName, phone }
@@ -1060,9 +1507,12 @@
             try {
                 const { data, error } = await window.supabase
                     .from('picnic_TCS')
-                    .select('id,name,transport_required,location,coordinates,phone_number,head_count,kids_count,food_type')
+                    // 1. Updated the select statement to fetch the new columns
+                    .select('id,name,transport_required,location,coordinates,phone_number,head_count,kids_count,veg_count,non_veg_count')
                     .order('id', { ascending: true });
+                
                 if (error) throw error;
+                
                 participants = (data || []).map(row => ({
                     id: row.id,
                     name: row.name || '-',
@@ -1073,7 +1523,9 @@
                     phone: row.phone_number || '',
                     headCount: parseInt(row.head_count || 0),
                     kidsCount: parseInt(row.kids_count || 0),
-                    food: row.food_type || 'Veg'
+                    // 2. Map the new columns to the Javascript object
+                    vegCount: parseInt(row.veg_count || 0),
+                    nonVegCount: parseInt(row.non_veg_count || 0)
                 }));
                 normalizePaymentStatusMap();
                 renderPaymentDashboard();
@@ -1095,12 +1547,12 @@
             keys.forEach(k => {
                 const entry = paymentStatusMap[k];
                 if (!entry) return;
-                const phone = String(entry.phone || '').replace(/\s+/g,'');
+                const phone = String(entry.phone || '').replace(/\s+/g, '');
                 if (phone) byPhone[phone] = entry;
             });
             const remapped = {};
             participants.forEach(p => {
-                const phoneKey = String(p.phone || '').replace(/\s+/g,'');
+                const phoneKey = String(p.phone || '').replace(/\s+/g, '');
                 const entry = byPhone[phoneKey];
                 if (entry) {
                     remapped[String(p.id)] = {
@@ -1138,7 +1590,10 @@
                     <td>${p.transportRequired ? 'Yes' : 'No'}</td>
                     <td>${p.headCount}</td>
                     <td>${p.kidsCount}</td>
-                    <td>${p.food}</td>
+                    <td>
+                        <span style="color: #166534; font-weight: 700;">${p.vegCount} V</span> / 
+                        <span style="color: #991b1b; font-weight: 700;">${p.nonVegCount} NV</span>
+                    </td>
                     <td class="switch-cell">
                         <label class="pay-switch">
                             <input type="checkbox" ${paid ? 'checked' : ''} onchange=togglePaid('${p.id}')>
@@ -1233,30 +1688,35 @@
         }
 
         window.exportPaymentsCSV = function () {
-            const headers = ['Name','Phone','Heads','Kids','Transport','Food','Paid'];
+            // 1. Updated headers
+            const headers = ['Name', 'Phone', 'Heads', 'Kids', 'Transport', 'Veg Count', 'Non-Veg Count', 'Paid'];
+            
             const rows = participants.map(p => [
                 p.name,
                 `+91 ${p.phone}`,
                 p.headCount,
                 p.kidsCount,
-                p.transportRequired ? 'Yes':'No',
-                p.food,
-                paymentStatusMap && paymentStatusMap[String(p.id)] && paymentStatusMap[String(p.id)].paid ? 'Yes':'No'
+                p.transportRequired ? 'Yes' : 'No',
+                // 2. Added the two new variables to the row data
+                p.vegCount,
+                p.nonVegCount,
+                paymentStatusMap && paymentStatusMap[String(p.id)] && paymentStatusMap[String(p.id)].paid ? 'Yes' : 'No'
             ].join(','));
+            
             const csv = [headers.join(','), ...rows].join('\n');
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
-            a.download = `payments_${new Date().toISOString().slice(0,10)}.csv`;
+            a.download = `payments_${new Date().toISOString().slice(0, 10)}.csv`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
         }
 
         // -------- Bus Planner (New Simplified Version) --------
-        
+
         // Add a new bus
-        window.addNewBus = function() {
+        window.addNewBus = function () {
             const name = document.getElementById('newBusName').value.trim();
             const capacity = parseInt(document.getElementById('newBusCapacity').value);
             const color = document.getElementById('newBusColor').value;
@@ -1270,7 +1730,7 @@
                 return;
             }
 
-            const busId = `bus_${Date.now()}_${Math.floor(Math.random()*1000)}`;
+            const busId = `bus_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
             busesData.push({ id: busId, name, capacity, color });
 
             // Clear inputs
@@ -1284,13 +1744,13 @@
         }
 
         // Remove a bus
-        window.removeBus = function(busId) {
+        window.removeBus = function (busId) {
             if (!confirm('Are you sure you want to remove this bus?')) return;
-            
+
             busesData = busesData.filter(b => b.id !== busId);
             // Remove assignments for this bus
             busAssignmentsData = busAssignmentsData.filter(a => a.busId !== busId);
-            
+
             renderBusSummaryCards();
             renderBusAssignmentTable();
         }
@@ -1320,7 +1780,7 @@
                 const used = occupancy[bus.id] || 0;
                 const capacity = bus.capacity || 0;
                 const isOverCapacity = used > capacity;
-                
+
                 const card = document.createElement('div');
                 card.className = 'totals-box';
                 card.style.borderLeft = `4px solid ${bus.color}`;
@@ -1378,7 +1838,7 @@
         }
 
         // Assign participant to bus
-        window.assignParticipantToBus = function(participantId, busId) {
+        window.assignParticipantToBus = function (participantId, busId) {
             const participant = participants.find(p => p.id === participantId);
             if (!participant) return;
 
@@ -1399,12 +1859,12 @@
         }
 
         // Save bus details to notes
-        window.saveBusData = async function() {
+        window.saveBusData = async function () {
             try {
                 const content = JSON.stringify(busesData);
                 const { data: existing, error: fetchError } = await window.supabase
                     .from('notes').select('id').eq('title', 'Bus_Details').maybeSingle();
-                
+
                 if (fetchError && fetchError.code !== 'PGRST116') throw fetchError;
 
                 if (existing) {
@@ -1428,12 +1888,12 @@
         }
 
         // Save bus assignments to notes
-        window.saveBusAssignmentsData = async function() {
+        window.saveBusAssignmentsData = async function () {
             try {
                 const content = JSON.stringify(busAssignmentsData);
                 const { data: existing, error: fetchError } = await window.supabase
                     .from('notes').select('id').eq('title', 'Bus_Assignments_Data').maybeSingle();
-                
+
                 if (fetchError && fetchError.code !== 'PGRST116') throw fetchError;
 
                 if (existing) {
@@ -1457,12 +1917,12 @@
         }
 
         // Load bus data from notes
-        window.loadBusData = async function() {
+        window.loadBusData = async function () {
             try {
                 // Load bus details
                 const { data: busDetailsData, error: busError } = await window.supabase
                     .from('notes').select('content').eq('title', 'Bus_Details').maybeSingle();
-                
+
                 if (busError && busError.code !== 'PGRST116') throw busError;
 
                 if (busDetailsData && busDetailsData.content) {
@@ -1474,7 +1934,7 @@
                 // Load bus assignments
                 const { data: assignmentsData, error: assignError } = await window.supabase
                     .from('notes').select('content').eq('title', 'Bus_Assignments_Data').maybeSingle();
-                
+
                 if (assignError && assignError.code !== 'PGRST116') throw assignError;
 
                 if (assignmentsData && assignmentsData.content) {
@@ -1492,7 +1952,7 @@
         }
 
         // Load route plan for admin editing
-        window.loadRoutePlanAdmin = async function() {
+        window.loadRoutePlanAdmin = async function () {
             try {
                 const { data, error } = await window.supabase
                     .from('notes')
@@ -1524,9 +1984,9 @@
         };
 
         // Validate route plan JSON
-        window.validateRoutePlanJSON = function() {
+        window.validateRoutePlanJSON = function () {
             const content = document.getElementById('routePlanContent').value.trim();
-            
+
             if (!content) {
                 alert('⚠️ Please enter some JSON content first.');
                 return;
@@ -1543,7 +2003,7 @@
         };
 
         // Save route plan to notes table
-        window.saveRoutePlan = async function() {
+        window.saveRoutePlan = async function () {
             const content = document.getElementById('routePlanContent').value.trim();
 
             if (!content) {

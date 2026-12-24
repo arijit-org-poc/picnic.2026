@@ -841,6 +841,89 @@
                 scroll-behavior: auto !important;
             }
         }
+    
+        #adminAuthGate {
+            position: fixed;
+            inset: 0;
+            z-index: 1200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(20, 37, 58, 0.55);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+
+        #adminAuthGate.active {
+            display: flex;
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 420px;
+            padding: 30px 28px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-top: 6px solid var(--sky);
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-lift);
+        }
+
+        .auth-card h2 {
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .auth-subtitle {
+            font-size: 14px;
+            color: var(--muted);
+            margin-bottom: 20px;
+        }
+
+        .auth-error {
+            display: none;
+            margin-bottom: 14px;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            background: var(--danger-tint);
+            color: var(--danger);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .auth-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .auth-actions .btn {
+            width: 100%;
+        }
+
+        .logout-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 16px;
+            border-radius: var(--pill);
+            border: none;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            background: rgba(242, 100, 79, 0.25);
+            color: #ffffff;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+
+        .logout-pill:hover {
+            background: var(--coral);
+            transform: translateY(-1px);
+        }
     </style>
 </head>
 
@@ -851,7 +934,29 @@
         <div class="loading-text">Loading Admin Panel...</div>
     </div>
 
-    <div class="container">
+        <div id="adminAuthGate" role="dialog" aria-modal="true" aria-labelledby="adminAuthTitle">
+        <div class="auth-card">
+            <h2 id="adminAuthTitle">🔐 Admin Sign In</h2>
+            <p class="auth-subtitle">Sign in with your organizer Supabase account to access the control center.</p>
+            <div id="adminAuthError" class="auth-error"></div>
+            <form id="adminLoginForm" autocomplete="on">
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label for="adminEmail">Email</label>
+                    <input type="email" id="adminEmail" placeholder="organizer@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="adminPassword">Password</label>
+                    <input type="password" id="adminPassword" placeholder="Enter password" required>
+                </div>
+                <div class="auth-actions">
+                    <button type="submit" id="adminLoginSubmit" class="btn btn-primary">Sign In</button>
+                    <a href="index.html" class="btn btn-secondary" style="text-decoration: none;">← Back to Main Page</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="container" id="adminContainer" style="display: none;">
         <!-- Top Admin Navigation Bar -->
         <header class="header">
             <h1 class="page-title">
@@ -862,6 +967,7 @@
                 <a href="cashbook.html" class="nav-pill">📒 Cashbook</a>
                 <a href="notes.html" class="nav-pill">📝 Notes</a>
                 <a href="index.html" class="back-button">← Back to Main Page</a>
+                <button type="button" id="adminLogoutBtn" class="logout-pill">🚪 Sign Out</button>
             </div>
         </header>
 
@@ -1301,12 +1407,6 @@
 
         // Toggle between bus source and picnic spot selection
         document.addEventListener('DOMContentLoaded', function () {
-            let pass = prompt("Enter the admin password:");
-            if (pass !== "Picnic_2027@#TCS") {
-                alert("Incorrect password! Redirecting to main page.");
-                window.location.href = "index.html";
-                return;
-            }
             document.getElementById('busSourceCoords').addEventListener('click', function () {
                 selectedMode = 'busSource';
                 alert('Click on the map to set Bus Source coordinates');
@@ -1477,30 +1577,7 @@
             window.open('index.html', '_blank');
         };
 
-        // Load notifications from Supabase
-        async function loadNotifications() {
-            try {
-                const { data, error } = await window.supabase
-                    .from('notes')
-                    .select('content')
-                    .eq('title', 'Notifications')
-                    .single();
 
-                if (error && error.code !== 'PGRST116') { // PGRST116 = no rows returned
-                    console.error('Error loading notifications:', error);
-                    return;
-                }
-
-                if (data && data.content) {
-                    document.getElementById('notificationsContent').value = data.content;
-                } else {
-                    document.getElementById('notificationsContent').value = '';
-                }
-            } catch (err) {
-                console.error('Failed to load notifications:', err);
-                alert('Failed to load notifications');
-            }
-        }
 
         // Participants loader (exposed for button and onload)
         window.loadParticipantsAdmin = async function () {
@@ -1596,7 +1673,7 @@
                     </td>
                     <td class="switch-cell">
                         <label class="pay-switch">
-                            <input type="checkbox" ${paid ? 'checked' : ''} onchange=togglePaid('${p.id}')>
+                            <input type="checkbox" ${paid ? 'checked' : ''} onchange="togglePaid('${p.id}')">
                             <span class="pay-slider"></span>
                         </label>
                     </td>
@@ -2054,17 +2131,89 @@
             }
         };
 
-        // Initialize on load
-        window.onload = async function () {
+        let adminInitialized = false;
+
+        function lockAdminUI() {
+            document.getElementById('adminContainer').style.display = 'none';
+            document.getElementById('adminAuthGate').classList.add('active');
+            document.getElementById('loadingOverlay').style.display = 'none';
+            const paymentBody = document.getElementById('paymentTableBody');
+            if (paymentBody) paymentBody.innerHTML = '';
+            const busBody = document.getElementById('busAssignmentBody');
+            if (busBody) busBody.innerHTML = '';
+            participants = [];
+            busesData = [];
+            busAssignmentsData = [];
+            paymentStatusMap = {};
+        }
+
+        async function unlockAndLoadAdmin() {
+            document.getElementById('adminAuthGate').classList.remove('active');
+            document.getElementById('adminContainer').style.display = 'flex';
             document.getElementById('loadingOverlay').style.display = 'flex';
-            initMap();
+            if (!adminInitialized) {
+                initMap();
+                adminInitialized = true;
+            } else if (map) {
+                map.invalidateSize();
+            }
             await loadConfiguration();
-            await loadNotifications();
+            await window.loadNotifications();
             await loadUIEnabler();
             await loadRoutePlanAdmin();
             await loadParticipantsAdmin();
             await loadBusData();
+            if (map) {
+                setTimeout(() => map.invalidateSize(), 150);
+            }
             document.getElementById('loadingOverlay').style.display = 'none';
+        }
+
+        document.getElementById('adminLoginForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const errBox = document.getElementById('adminAuthError');
+            const submitBtn = document.getElementById('adminLoginSubmit');
+            errBox.style.display = 'none';
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Signing in...';
+
+            const email = document.getElementById('adminEmail').value.trim();
+            const password = document.getElementById('adminPassword').value;
+
+            const { error } = await window.supabase.auth.signInWithPassword({ email, password });
+
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Sign In';
+
+            if (error) {
+                errBox.textContent = error.message || 'Invalid credentials.';
+                errBox.style.display = 'block';
+                return;
+            }
+
+            document.getElementById('adminPassword').value = '';
+            await unlockAndLoadAdmin();
+        });
+
+        document.getElementById('adminLogoutBtn').addEventListener('click', async function () {
+            await window.supabase.auth.signOut();
+            lockAdminUI();
+        });
+
+        window.supabase.auth.onAuthStateChange((event, session) => {
+            if (!session) {
+                lockAdminUI();
+            }
+        });
+
+        window.onload = async function () {
+            document.getElementById('loadingOverlay').style.display = 'flex';
+            const { data: { session } } = await window.supabase.auth.getSession();
+            if (session) {
+                await unlockAndLoadAdmin();
+            } else {
+                lockAdminUI();
+            }
         };
     </script>
 </body>

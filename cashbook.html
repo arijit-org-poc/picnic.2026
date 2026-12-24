@@ -1005,6 +1005,28 @@
         </div>
     </div>
 
+    <div class="modal-bg" id="authModalBg" style="display:none;">
+        <div class="modal" id="authModal">
+            <button class="modal-close" id="closeAuthModalBtn">×</button>
+            <div class="modal-header">🔐 Admin Sign In</div>
+            <form id="cashbookAuthForm" autocomplete="on">
+                <div class="form-group">
+                    <label for="cashbookAuthEmail">Email</label>
+                    <input type="email" id="cashbookAuthEmail" placeholder="organizer@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="cashbookAuthPassword">Password</label>
+                    <input type="password" id="cashbookAuthPassword" placeholder="Enter password" required>
+                </div>
+                <div class="error-msg" id="cashbookAuthError" style="display:none;"></div>
+                <div class="modal-actions">
+                    <button type="button" class="secondary-btn" id="cancelAuthBtn">Cancel</button>
+                    <button type="submit" class="primary-btn" id="cashbookAuthSubmit">Sign In</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script type="module">
 
@@ -1012,7 +1034,6 @@
     const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxwdnVocXRwa3ZibXJraG5rbmFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTM3MDQyMDIsImV4cCI6MjA2OTI4MDIwMn0.fmKlgIAY_Yoi3sFk333lRWlxzNlNNGqRZZAuLzGLnmw";
     const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
 
-    const ADMIN_PASSWORD = "Picnic_2027@#TCS";
     let participants = [];
     let ledgerEntries = [];
     let selectedParticipants = [];
@@ -1021,25 +1042,11 @@
     let currentSortColumn = null;
     let currentSortDirection = 'asc';
     let currentFilters = { type: 'all', onsite: 'all' };
-
-    function getQueryParam(name) {
-        const url = new URL(window.location.href);
-        return url.searchParams.get(name);
-    }
-    function getEditModeFromStorage() {
-        const stored = localStorage.getItem('picnic2026_cashbook_editmode');
-        return stored === 'true';
-    }
-    function setEditModeToStorage(val) {
-        localStorage.setItem('picnic2026_cashbook_editmode', val ? 'true' : 'false');
-    }
     let isEditMode = false;
-    if (getQueryParam('edit') === '1') {
-        isEditMode = true;
-        setEditModeToStorage(true);
-    } else {
-        isEditMode = getEditModeFromStorage();
-    }
+
+    try {
+        localStorage.removeItem('picnic2026_cashbook_editmode');
+    } catch (e) {}
 
     async function loadParticipants() {
         try {
@@ -1488,17 +1495,65 @@
         document.getElementById('balance').textContent = '₹' + balance.toFixed(2);
     }
 
+    const authModalBg = document.getElementById('authModalBg');
+    const closeAuthModalBtn = document.getElementById('closeAuthModalBtn');
+    const cancelAuthBtn = document.getElementById('cancelAuthBtn');
+    const cashbookAuthForm = document.getElementById('cashbookAuthForm');
+    const cashbookAuthError = document.getElementById('cashbookAuthError');
+    const cashbookAuthSubmit = document.getElementById('cashbookAuthSubmit');
+
+    function openAuthModal() {
+        cashbookAuthError.style.display = 'none';
+        document.getElementById('cashbookAuthPassword').value = '';
+        authModalBg.style.display = 'flex';
+    }
+
+    function closeAuthModal() {
+        authModalBg.style.display = 'none';
+    }
+
+    closeAuthModalBtn.onclick = closeAuthModal;
+    cancelAuthBtn.onclick = closeAuthModal;
+    authModalBg.onclick = function(e) { if (e.target === authModalBg) closeAuthModal(); };
+
+    cashbookAuthForm.onsubmit = async function(e) {
+        e.preventDefault();
+        cashbookAuthError.style.display = 'none';
+        cashbookAuthSubmit.disabled = true;
+        cashbookAuthSubmit.textContent = 'Signing in...';
+
+        const email = document.getElementById('cashbookAuthEmail').value.trim();
+        const password = document.getElementById('cashbookAuthPassword').value;
+
+        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+
+        cashbookAuthSubmit.disabled = false;
+        cashbookAuthSubmit.textContent = 'Sign In';
+
+        if (error) {
+            cashbookAuthError.textContent = error.message || 'Invalid credentials.';
+            cashbookAuthError.style.display = 'block';
+            return;
+        }
+
+        isEditMode = true;
+        closeAuthModal();
+        updateModeUI();
+    };
+
     document.getElementById('ledgerTbody').addEventListener('click', async function(e) {
         if (!isEditMode) return;
         const button = e.target.closest('.action-btn');
         if (button) {
-            const action = button.getAttribute('data-action');
-            const entryId = button.getAttribute('data-entry-id');
-            const password = prompt('Enter password to ' + (action === 'edit' ? 'edit' : 'delete') + ' this entry:');
-            if (password !== ADMIN_PASSWORD) {
-                alert('Incorrect password!');
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (!session) {
+                isEditMode = false;
+                updateModeUI();
+                openAuthModal();
                 return;
             }
+            const action = button.getAttribute('data-action');
+            const entryId = button.getAttribute('data-entry-id');
             if (action === 'edit') {
                 if (!participants || participants.length === 0) {
                     await loadParticipants();
@@ -1525,24 +1580,25 @@
     function updateModeUI() {
         openModalBtn.style.display = isEditMode ? '' : 'none';
         renderLedgerTable();
-        toggleModeBtn.textContent = isEditMode ? 'Switch to View Only' : 'Switch to Edit Mode';
+        toggleModeBtn.textContent = isEditMode ? 'Sign Out (View Only)' : 'Admin Sign In to Edit';
     }
 
-    toggleModeBtn.onclick = function() {
+    toggleModeBtn.onclick = async function() {
         if (!isEditMode) {
-            const pwd = prompt('Enter password to switch to Edit Mode:');
-            if (pwd !== ADMIN_PASSWORD) {
-                alert('Incorrect password!');
-                return;
-            }
-            isEditMode = true;
-            setEditModeToStorage(true);
+            openAuthModal();
         } else {
+            await supabaseClient.auth.signOut();
             isEditMode = false;
-            setEditModeToStorage(false);
+            closeModal();
+            updateModeUI();
         }
-        updateModeUI();
     };
+
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+        isEditMode = Boolean(session);
+        if (!isEditMode) closeModal();
+        updateModeUI();
+    });
 
     document.querySelectorAll('.ledger-table th.sortable').forEach(th => {
         th.addEventListener('click', function() {
@@ -1579,6 +1635,8 @@
     });
     
     async function init() {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        isEditMode = Boolean(session);
         await loadParticipants();
         await loadCashbookEntries();
         updateModeUI();
